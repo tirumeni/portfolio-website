@@ -58,16 +58,36 @@
   const navMenu = document.getElementById("navMenu");
   const navEl = navMenu ? navMenu.closest(".nav") : null;
 
-  // Toggle a stronger glass background once the page scrolls
+  const navSections = Array.from(navMenu?.querySelectorAll('.nav__link[href^="#"]') ?? [])
+    .map((link) => ({ link, section: document.getElementById(link.hash.slice(1)) }))
+    .filter(({ section }) => section);
   const SCROLL_THRESHOLD = 24;
+  let navbarFrame = 0;
 
   const updateNavbarOnScroll = () => {
     if (!navbar) return;
     navbar.classList.toggle("is-scrolled", window.scrollY > SCROLL_THRESHOLD);
+    const marker = navbar.offsetHeight + 32;
+    navSections.forEach(({ link, section }) => {
+      const { top, bottom } = section.getBoundingClientRect();
+      const active = top <= marker && bottom > marker;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
   };
 
+  const scheduleNavbarUpdate = () => {
+    if (navbarFrame) return;
+    navbarFrame = window.requestAnimationFrame(() => {
+      navbarFrame = 0;
+      updateNavbarOnScroll();
+    });
+  };
   updateNavbarOnScroll();
-  window.addEventListener("scroll", updateNavbarOnScroll, { passive: true });
+  window.addEventListener("scroll", scheduleNavbarUpdate, { passive: true });
+  window.addEventListener("resize", scheduleNavbarUpdate, { passive: true });
+  window.addEventListener("pageshow", scheduleNavbarUpdate);
 
   // Mobile menu open/close
   const closeMobileMenu = () => {
@@ -101,7 +121,10 @@
 
     // Close on Escape
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeMobileMenu();
+      if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+        closeMobileMenu();
+        navToggle.focus();
+      }
     });
   }
 
@@ -388,6 +411,12 @@
   }
 
   /* --- 8b. Count-up stats --- */
+  const certificateCount = document.getElementById("certificateCount");
+  if (certificateCount) {
+    const total = document.querySelectorAll("#certifications .cert-card").length;
+    certificateCount.dataset.count = total;
+    certificateCount.textContent = total;
+  }
   const statNumbers = document.querySelectorAll(".stat-card__number[data-count]");
 
   const animateCount = (el) => {
@@ -490,6 +519,14 @@
 
   const dock = document.getElementById("dockNav");
   if (!dock) return;
+
+  const enquiry = document.getElementById("project-enquiry");
+  if (enquiry) {
+    const enquiryObserver = new IntersectionObserver(([entry]) => {
+      dock.classList.toggle("is-clear-of-enquiry", entry.isIntersecting);
+    });
+    enquiryObserver.observe(enquiry);
+  }
 
   const list = dock.querySelector(".dock__list");
   const indicator = dock.querySelector(".dock__indicator");
@@ -648,43 +685,50 @@
 (() => {
   // This carousel has its own IIFE, so it must read reduced-motion locally.
   const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  // Add future demo projects here to reuse the same carousel card and gallery.
   const projects = [
     {
       code: "PS-227", title: "Satellite Change Intelligence Dashboard", subtitle: "Featured Â· Flagship Project",
       heroImage: "assets/images/projects/dashboard-main.png", heroAlt: "Satellite Change Intelligence Dashboard main interface",
-      description: "An AI-powered satellite intelligence dashboard for semantic search, multi-temporal change detection, interactive GIS visualization, analytics, and report generation.",
+      description: "Review changes across satellite imagery in one workspace. Semantic search, interactive maps and before-and-after comparisons help analysts find changes, while timelines and AI-assisted reports help them share findings.",
       features: ["Semantic Search", "Satellite Map", "Before/After Analysis", "Timeline", "AI Summary", "Analytics", "Reports"],
       technologies: ["React", "TypeScript", "Tailwind CSS", "Leaflet", "Mapbox", "Chart.js", "Vite"],
-      stats: [["8+", "Core Modules"], ["20+", "Interactive Components"], ["100%", "Responsive"], ["AI", "Powered"]],
+      stats: [["GIS", "Interactive maps"], ["Change", "Before/after comparison"], ["Search", "Semantic filtering"], ["Reports", "AI-assisted summaries"]],
       github: "https://github.com/tirumeni/satellite-dashboard", liveDemo: "https://satellite-dashboard-ruby.vercel.app/",
       gallery: [
-        { src: "assets/images/projects/dashboard-main.png", alt: "Dashboard Overview", thumb: "assets/images/projects/shot-overview.png" },
+        { src: "assets/images/projects/dashboard-main.png", alt: "Dashboard Overview", thumb: "assets/images/projects/thumbs/shot-overview.webp" },
         ...["map", "before-after", "timeline", "analytics", "ai-summary", "report"].map((name) => ({
-          src: `assets/images/projects/shot-${name}.png`, alt: name.replaceAll("-", " "), thumb: `assets/images/projects/shot-${name}.png`
+          src: `assets/images/projects/shot-${name}.png`, alt: name.replaceAll("-", " "), thumb: `assets/images/projects/thumbs/shot-${name}.webp`
         }))
       ]
     },
     {
       code: "IoT Â· EDGE", title: "Edge Intelligence for Efficient IoT Telemetry", subtitle: "Featured Â· IoT Project",
       heroImage: "assets/images/projects/iot-dashboard.png", heroAlt: "Real-time IoT telemetry dashboard showing edge processing, fleet health, and device activity",
-      description: "A real-time IoT telemetry platform that connects ESP32 sensor fleets, processes MQTT data at the edge, and brings live device health, analytics, alerts, and low-latency insights into one dashboard.",
+      description: "Monitor ESP32 sensor fleets from one dashboard. MQTT streaming and edge processing organize incoming telemetry, while alerts and device health views help operators spot issues and investigate them.",
       features: ["Edge Computing", "IoT Telemetry", "MQTT", "Real-time Dashboard", "Analytics", "Low Latency", "ESP32", "Sensor Fusion"],
       technologies: ["HTML", "CSS", "JavaScript", "ESP32", "MQTT", "Node-RED", "Firebase", "Chart.js", "Arduino", "IoT"],
-      stats: [["248", "Sensors"], ["36", "Edge Devices"], ["42 ms", "Response Time"], ["98.6%", "Accuracy"]],
+      stats: [["MQTT", "Live telemetry"], ["ESP32", "Sensor monitoring"], ["Edge", "Data processing"], ["Alerts", "Device health"]],
       github: "https://github.com/tirumeni/Edge-Intelligence-for-Efficient-IoT-Telemetry", liveDemo: "https://edge-intelligence-for-efficient-io.vercel.app/",
       gallery: [
-        { src: "assets/images/projects/iot-dashboard.png", alt: "IoT Telemetry Dashboard", thumb: "assets/images/projects/iot-dashboard.png" },
-        { src: "assets/images/projects/iot-huffman.png", alt: "Huffman Telemetry Compression", thumb: "assets/images/projects/iot-huffman.png" },
-        { src: "assets/images/projects/iot-algorithm.png", alt: "Edge Algorithm Performance", thumb: "assets/images/projects/iot-algorithm.png" },
-        { src: "assets/images/projects/iot-network.png", alt: "IoT Network Topology", thumb: "assets/images/projects/iot-network.png" },
-        { src: "assets/images/projects/iot-hardware.png", alt: "ESP32 Sensor Hardware Monitoring", thumb: "assets/images/projects/iot-hardware.png" },
-        { src: "assets/images/projects/iot-codebook.png", alt: "MQTT Telemetry and Codebook Analytics", thumb: "assets/images/projects/iot-codebook.png" },
-        { src: "assets/images/projects/iot-docs.png", alt: "IoT Platform Documentation and Architecture", thumb: "assets/images/projects/iot-docs.png" }
+        { src: "assets/images/projects/iot-dashboard.png", alt: "IoT Telemetry Dashboard", thumb: "assets/images/projects/thumbs/iot-dashboard.webp" },
+        { src: "assets/images/projects/iot-huffman.png", alt: "Huffman Telemetry Compression", thumb: "assets/images/projects/thumbs/iot-huffman.webp" },
+        { src: "assets/images/projects/iot-algorithm.png", alt: "Edge Algorithm Performance", thumb: "assets/images/projects/thumbs/iot-algorithm.webp" },
+        { src: "assets/images/projects/iot-network.png", alt: "IoT Network Topology", thumb: "assets/images/projects/thumbs/iot-network.webp" },
+        { src: "assets/images/projects/iot-hardware.png", alt: "ESP32 Sensor Hardware Monitoring", thumb: "assets/images/projects/thumbs/iot-hardware.webp" },
+        { src: "assets/images/projects/iot-codebook.png", alt: "MQTT Telemetry and Codebook Analytics", thumb: "assets/images/projects/thumbs/iot-codebook.webp" },
+        { src: "assets/images/projects/iot-docs.png", alt: "IoT Platform Documentation and Architecture", thumb: "assets/images/projects/thumbs/iot-docs.webp" }
       ]
     }
   ];
 
   const $ = (id) => document.getElementById(id);
+  const projectCount = document.getElementById("projectCount");
+  if (projectCount) {
+    projectCount.dataset.count = projects.length;
+    projectCount.textContent = projects.length;
+  }
+
   const elements = {
     card: $("projectCard"), stage: $("projectStage"), dots: $("projectDots"),
     shot: $("projectShot"), shotImg: $("projectShotImg"), thumbs: $("projectThumbs"),
@@ -704,7 +748,7 @@
   if (stage.dataset.projectCarouselInitialized === "true") return;
   stage.dataset.projectCarouselInitialized = "true";
   let currentProjectIndex = 0, lastFocus = null, startX = 0, startY = 0, startTime = 0, dragging = false, suppressClick = false;
-  let transitionTimer = 0, animationTimer = 0;
+  let transitionTimer = 0, animationTimer = 0, imageTimer = 0;
 
   const renderProject = () => {
     const project = projects[currentProjectIndex];
@@ -716,6 +760,10 @@
       console.error(`Project carousel cannot render project at index ${currentProjectIndex}; project data is incomplete.`);
       return;
     }
+    window.clearTimeout(imageTimer);
+    shot.classList.remove("is-swapping");
+    const focusedDot = dots.contains(document.activeElement);
+    const focusedThumbnail = thumbsWrap.contains(document.activeElement);
     elements.code.textContent = project.code;
     elements.title.textContent = project.title;
     elements.badge.textContent = project.subtitle;
@@ -727,11 +775,13 @@
     elements.liveDemo.href = project.liveDemo;
     elements.github.href = project.github;
     thumbsWrap.replaceChildren(...project.gallery.map((item, i) => {
-      const button = document.createElement("button"); button.type = "button"; button.className = `project-thumb${i === 0 ? " is-active" : ""}`; button.setAttribute("role", "tab"); button.setAttribute("aria-selected", String(i === 0)); button.setAttribute("aria-label", item.alt); button.dataset.src = item.src; button.dataset.alt = item.alt;
+      const button = document.createElement("button"); button.type = "button"; button.className = `project-thumb${i === 0 ? " is-active" : ""}`; button.setAttribute("aria-pressed", String(i === 0)); button.setAttribute("aria-label", item.alt); button.dataset.src = item.src; button.dataset.alt = item.alt;
       const frame = document.createElement("span"); frame.className = "project-thumb__img"; const img = document.createElement("img"); img.src = item.thumb; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; frame.append(img); const label = document.createElement("span"); label.className = "project-thumb__label"; label.textContent = item.alt; button.append(frame, label);
       button.addEventListener("click", () => selectImage(button)); return button;
     }));
     dots.replaceChildren(...projects.map((item, i) => { const button = document.createElement("button"); button.type = "button"; button.className = `project-dot${i === currentProjectIndex ? " is-active" : ""}`; button.setAttribute("aria-label", `Show ${item.title}`); button.setAttribute("aria-current", String(i === currentProjectIndex)); button.addEventListener("click", () => navigateToProject(i, i > currentProjectIndex ? 1 : -1)); return button; }));
+    if (focusedDot) dots.children[currentProjectIndex].focus({ preventScroll: true });
+    if (focusedThumbnail) thumbsWrap.firstElementChild.focus({ preventScroll: true });
     shotImg.src = project.heroImage; shotImg.alt = project.heroAlt; shot.classList.remove("is-missing");
   };
   const navigateToProject = (index, direction) => {
@@ -755,13 +805,26 @@
     }, prefersReducedMotion ? 0 : 220);
   };
   const selectImage = (button) => {
-    thumbsWrap.querySelectorAll(".project-thumb").forEach((t) => { t.classList.toggle("is-active", t === button); t.setAttribute("aria-selected", String(t === button)); });
-    shot.classList.add("is-swapping"); window.setTimeout(() => { shotImg.src = button.dataset.src; shotImg.alt = button.dataset.alt || ""; shot.classList.remove("is-swapping", "is-missing"); }, prefersReducedMotion ? 0 : 180);
+    thumbsWrap.querySelectorAll(".project-thumb").forEach((t) => { t.classList.toggle("is-active", t === button); t.setAttribute("aria-pressed", String(t === button)); });
+    window.clearTimeout(imageTimer);
+    shot.classList.add("is-swapping");
+    imageTimer = window.setTimeout(() => {
+      shotImg.src = button.dataset.src;
+      shotImg.alt = button.dataset.alt || "";
+      shot.classList.remove("is-swapping", "is-missing");
+    }, prefersReducedMotion ? 0 : 180);
   };
   elements.previous.addEventListener("click", () => navigateToProject(currentProjectIndex - 1, -1));
   elements.next.addEventListener("click", () => navigateToProject(currentProjectIndex + 1, 1));
   document.addEventListener("keydown", (event) => {
-    if (!modal.hidden) { if (event.key === "Escape") closeModal(); return; }
+    if (!modal.hidden) {
+      if (event.key === "Escape") closeModal();
+      if (event.key === "Tab") {
+        event.preventDefault();
+        modalClose.focus();
+      }
+      return;
+    }
     if (!elements.projectsSection.contains(document.activeElement)) return;
     if (event.key === "ArrowLeft") { event.preventDefault(); navigateToProject(currentProjectIndex - 1, -1); }
     if (event.key === "ArrowRight") { event.preventDefault(); navigateToProject(currentProjectIndex + 1, 1); }
@@ -772,7 +835,161 @@
   stage.addEventListener("wheel", (event) => { if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.2 && Math.abs(event.deltaX) > 25) navigateToProject(currentProjectIndex + (event.deltaX > 0 ? 1 : -1), event.deltaX > 0 ? 1 : -1); }, { passive: true });
   shotImg.addEventListener("error", () => shot.classList.add("is-missing")); shotImg.addEventListener("load", () => shot.classList.remove("is-missing"));
   const openModal = () => { if (shot.classList.contains("is-missing")) return; lastFocus = document.activeElement; modalImg.src = shotImg.currentSrc || shotImg.src; modalImg.alt = shotImg.alt; modal.hidden = false; document.body.style.overflow = "hidden"; modalClose.focus(); };
-  function closeModal() { modal.hidden = true; modalImg.src = ""; document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
+  function closeModal() { modal.hidden = true; modalImg.removeAttribute("src"); document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
   shot.addEventListener("click", (event) => { if (suppressClick) { event.preventDefault(); return; } openModal(); }); modalClose.addEventListener("click", closeModal); modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
   renderProject();
+})();
+
+/* Keep the floating contact link clear of the dock and page content. */
+(() => {
+  const link = document.getElementById("floatingWhatsApp");
+  if (!link) return;
+
+  const main = document.getElementById("main-content");
+  const protectedElements = document.querySelectorAll(
+    "#navbar, #dockNav, main :is(h1, h2, h3, p, a, button, li, .terminal, .floating-badge, .hero__image-frame, .about__image-frame, .project-card, #projectEnquiry)"
+  );
+  let frame = 0;
+
+  const updateVisibility = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      const button = link.getBoundingClientRect();
+      link.hidden = Array.from(protectedElements).some((element) => {
+        const box = element.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 &&
+          button.left < box.right + 6 && button.right > box.left - 6 &&
+          button.top < box.bottom + 6 && button.bottom > box.top - 6;
+      });
+    });
+  };
+
+  window.addEventListener("scroll", updateVisibility, { passive: true });
+  window.addEventListener("resize", updateVisibility, { passive: true });
+  const layoutObserver = new ResizeObserver(updateVisibility);
+  layoutObserver.observe(main);
+  updateVisibility();
+})();
+
+/* Submit project enquiries through Web3Forms without leaving the page. */
+(() => {
+  const form = document.getElementById("projectEnquiry");
+  if (!form) return;
+
+  const projectType = form.elements.namedItem("projectType");
+  const phoneCountry = form.elements.namedItem("phoneCountry");
+  const mobile = form.elements.namedItem("mobile");
+  const packageNote = document.getElementById("enquiryPackage");
+  const submitButton = document.getElementById("enquirySubmit");
+  const status = document.getElementById("enquiryStatus");
+  const fields = form.querySelector(".freelance__fields");
+  let selectedPackage = "";
+
+  const selectPackage = (name) => {
+    selectedPackage = name;
+    packageNote.hidden = !name;
+    packageNote.textContent = name ? `Interested in the ${name} package.` : "";
+  };
+
+  const showStatus = (state, message) => {
+    status.dataset.state = state;
+    status.textContent = message;
+  };
+
+  const updatePhoneFormat = () => {
+    const fullNumber = phoneCountry.value === "other";
+    mobile.autocomplete = fullNumber ? "tel" : "tel-national";
+    mobile.placeholder = fullNumber ? "Include country code (+)" : "";
+  };
+  phoneCountry.addEventListener("change", updatePhoneFormat);
+  updatePhoneFormat();
+
+  document.querySelectorAll(".freelance a[data-service], .freelance a[data-package]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (submitButton.disabled || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (link.dataset.service) projectType.value = link.dataset.service;
+      selectPackage(link.dataset.package || "");
+      showStatus("", "");
+    });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submitButton.disabled || !form.reportValidity()) return;
+
+    const details = new FormData(form);
+    if (details.has("botcheck")) return;
+
+    const requirements = details.get("requirements").trim();
+    const name = details.get("clientName").trim();
+    if (!name || !requirements) {
+      const field = form.elements.namedItem(name ? "requirements" : "clientName");
+      field.setCustomValidity("Please enter more than whitespace.");
+      field.reportValidity();
+      field.setCustomValidity("");
+      return;
+    }
+
+    const enteredPhone = details.get("mobile").trim().replace(/[\s().-]/g, "");
+    const callingCode = details.get("phoneCountry");
+    const phone = callingCode === "other" || enteredPhone.startsWith("+")
+      ? enteredPhone
+      : callingCode + enteredPhone;
+    const matchesCountry = callingCode === "other" || phone.startsWith(callingCode);
+    const isIndianNumber = phone.startsWith("+91");
+    const validPhone = matchesCountry && (isIndianNumber
+      ? /^\+91[6-9]\d{9}$/.test(phone)
+      : /^\+[1-9]\d{6,14}$/.test(phone));
+
+    if (!validPhone) {
+      const message = callingCode === "+91" || isIndianNumber
+        ? "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9."
+        : "Enter a valid mobile number for the selected country code. For Other, include + and the country code.";
+      mobile.setCustomValidity(message);
+      mobile.reportValidity();
+      mobile.setCustomValidity("");
+      return;
+    }
+
+    const payload = {
+      access_key: details.get("access_key"),
+      subject: `Project enquiry: ${details.get("projectType")}`,
+      name,
+      business: details.get("business").trim(),
+      email: details.get("email").trim(),
+      phone,
+      project_type: details.get("projectType"),
+      package: selectedPackage,
+      budget: details.get("budget"),
+      requirements,
+    };
+
+    submitButton.disabled = true;
+    fields.inert = true;
+    showStatus("loading", "Submitting your enquiry…");
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+        redirect: "error",
+      });
+      if (!response.ok || (await response.json())?.success !== true) {
+        throw new Error("Web3Forms did not confirm the submission");
+      }
+      form.reset();
+      updatePhoneFormat();
+      selectPackage("");
+      showStatus("success", "Enquiry submitted. Thank you for getting in touch.");
+    } catch {
+      showStatus("error", "Couldn’t confirm your enquiry. Please try again or use the email link above.");
+    } finally {
+      fields.inert = false;
+      submitButton.disabled = false;
+    }
+  });
+
+  submitButton.disabled = false;
 })();
