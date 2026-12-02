@@ -2870,6 +2870,26 @@ mask:
   .stat-card { animation-duration: 10s; }
 }
 
+.business-showcase__cards {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.business-showcase__shot {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.business-showcase__category {
+  font: 500 0.85rem/1.5 var(--font-mono);
+}
+
+.business-showcase__cards .btn {
+  min-height: 44px;
+  justify-content: center;
+}
+
 /* Freelance sections share the existing section and glass-card styles. */
 .freelance .freelance__intro {
   max-width: 62ch;
